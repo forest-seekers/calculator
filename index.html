@@ -905,41 +905,30 @@
 
         /* ---------------- copy ---------------- */
         function buildCopyText() {
-          var lines = ["[숲찾사 뒤풀이] " + date, ""];
+          var blocks = [];
           calc.rounds.forEach(function (rc) {
             if (rc.total === 0) return;
-            var optionalParts = [];
-            if (rc.round.alcoholAmount > 0) optionalParts.push("별도 정산 술값 " + won(rc.round.alcoholAmount));
+            var deposit;
+            if (rc.drinkerCount > 0 && rc.nonDrinkerCount > 0 && rc.drinkerShare !== rc.nonDrinkerShare) {
+              deposit =
+                "입금: 술 마신 " + rc.drinkerCount + "인 × " + won(rc.drinkerShare) +
+                " + 술값 제외 " + rc.nonDrinkerCount + "인 × " + won(rc.nonDrinkerShare) +
+                " = " + won(rc.collected);
+            } else {
+              var share = rc.drinkerCount > 0 ? rc.drinkerShare : rc.nonDrinkerShare;
+              deposit =
+                "입금: " + rc.round.participantCount + "인 × " + won(share) +
+                " = " + won(rc.collected);
+            }
+            var lines = ["■ " + rc.round.label, "", deposit];
             if (rc.round.sponsorshipAmount > 0) {
-              optionalParts.push("찬조금 " + won(rc.round.sponsorshipAmount) + " 제외하고 " + won(rc.splitAmount) + " 나눔");
+              lines.push("찬조금: " + won(rc.round.sponsorshipAmount));
             }
-            lines.push(
-              rc.round.label + (rc.round.place ? " (" + rc.round.place + ")" : "") + ": 총액 " + won(rc.total) +
-                (optionalParts.length > 0 ? " · " + optionalParts.join(" · ") : "") +
-                " · 참석 " + rc.round.participantCount + "명(술 마심 " + rc.drinkerCount + "명, 안 마심 " + rc.nonDrinkerCount + "명)"
-            );
-            if (rc.drinkerCount > 0) lines.push("  술 마신 사람 1인당 " + won(rc.drinkerShare));
-            if (rc.nonDrinkerCount > 0) {
-              lines.push(
-                "  술 안 마신 사람 1인당 " + won(rc.nonDrinkerShare) +
-                  (rc.round.alcoholAmount > 0 ? " (별도 정산 술값 제외)" : "")
-              );
-            }
-            lines.push(
-              "  걷을 금액 " + won(rc.collected) + " · " +
-                (rc.remainder >= 0 ? "잔금 " + won(rc.remainder) : won(-rc.remainder) + " 부족")
-            );
+            lines.push("지불: " + won(rc.total));
+            lines.push("잔금: " + won(rc.remainder));
+            blocks.push(lines.join("\n"));
           });
-          lines.push("", "총 합계: " + won(calc.grandTotal));
-          if (calc.sponsorshipTotal > 0) {
-            lines.push("찬조금 합계: " + won(calc.sponsorshipTotal) + " · 찬조금 제외하고 나눌 금액: " + won(calc.splitTotal));
-          }
-          lines.push(
-            "전 차수 모두 참석한 경우 · 술 마신 사람 " + won(calc.drinkerAllShare) + " / 술 안 마신 사람 " + won(calc.nonDrinkerAllShare),
-            "※ 합산 금액은 1차부터 3차까지 전부 참석해 매번 술을 마신 사람 / 매번 안 마신 사람 기준이에요. 중간에 귀가했거나 차수마다 술 여부가 바뀐 사람은 합산 금액이 아니라 차수별 금액 중 해당 차수만 골라 더해 주세요.",
-            fmt(payload.roundingUnit) + "원 단위 올림 · 걷을 금액 합계 " + won(calc.collectedTotal) + " · 잔금 " + won(calc.remainder)
-          );
-          return lines.join("\n");
+          return blocks.join("\n\n\n");
         }
 
         function copyResult() {
